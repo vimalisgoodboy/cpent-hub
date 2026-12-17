@@ -1,0 +1,368 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is string);
+    }
+
+    function isMapList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is map);
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'selectedModel', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 160))
+        && (!('selectedModel' in data) || (data.selectedModel is string && data.selectedModel.size() <= 160))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidResearchProject(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'domain', 'description', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'domain', 'description', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 140
+        && data.domain is string && data.domain.size() >= 1 && data.domain.size() <= 100
+        && data.description is string && data.description.size() <= 600
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidResearchThread(data) {
+      return data.keys().hasAll(['ownerId', 'projectId', 'title', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'projectId', 'title', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.projectId is string && isValidId(data.projectId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidResearchMessage(data, parentThreadId) {
+      return data.keys().hasAll(['ownerId', 'threadId', 'role', 'content', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'threadId', 'role', 'content', 'model', 'citations', 'createdAt'])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.threadId is string && data.threadId == parentThreadId && isValidId(data.threadId)
+        && data.role is string && data.role in ['user', 'assistant']
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 60000
+        && (!('model' in data) || (data.model is string && data.model.size() <= 160))
+        && (!('citations' in data) || isMapList(data.citations, 20))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidKnowledgeRecord(data) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'description', 'recordType', 'category',
+          'provenance', 'verificationLabel', 'sourceInfo', 'tags',
+          'originalText', 'originalFilename', 'originalMimeType',
+          'originalSizeBytes', 'pageCount', 'contentHash',
+          'storageBackend', 'storagePath', 'storageDownloadUrl',
+          'mainTopic', 'shortSummary', 'aiSummary',
+          'importantFacts', 'examInstructions', 'technicalConcepts',
+          'methodologiesIdentified', 'toolsIdentified', 'commandsIdentified',
+          'scriptsIdentified', 'importantParameters', 'prerequisites',
+          'procedures', 'practicalTips', 'warnings', 'importantDates',
+          'dependencies', 'relatedProjectId', 'relatedDocumentIds',
+          'links', 'conflicts', 'semanticKeywords', 'versionCount',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'description', 'recordType', 'category',
+          'provenance', 'verificationLabel', 'sourceInfo', 'tags',
+          'originalText', 'originalFilename', 'originalMimeType',
+          'originalSizeBytes', 'pageCount', 'contentHash',
+          'storageBackend', 'storagePath', 'storageDownloadUrl',
+          'mainTopic', 'shortSummary', 'aiSummary',
+          'importantFacts', 'examInstructions', 'technicalConcepts',
+          'methodologiesIdentified', 'toolsIdentified', 'commandsIdentified',
+          'scriptsIdentified', 'importantParameters', 'prerequisites',
+          'procedures', 'practicalTips', 'warnings', 'importantDates',
+          'dependencies', 'relatedProjectId', 'relatedDocumentIds',
+          'links', 'conflicts', 'semanticKeywords', 'versionCount',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.description is string && data.description.size() <= 600
+        && data.recordType is string && data.recordType in ['pasted_text', 'uploaded_file', 'manual_note', 'lab_record']
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 64
+        && data.provenance is string && data.provenance.size() >= 1 && data.provenance.size() <= 64
+        && data.verificationLabel is string && data.verificationLabel.size() >= 1 && data.verificationLabel.size() <= 64
+        && data.sourceInfo is string && data.sourceInfo.size() <= 400
+        && isStringList(data.tags, 20)
+        && data.originalText is string && data.originalText.size() <= 300000
+        && data.originalFilename is string && data.originalFilename.size() <= 255
+        && data.originalMimeType is string && data.originalMimeType.size() <= 128
+        && data.originalSizeBytes is number && data.originalSizeBytes >= 0 && data.originalSizeBytes <= 104857600
+        && data.pageCount is number && data.pageCount >= 0 && data.pageCount <= 5000
+        && data.contentHash is string && data.contentHash.size() <= 128
+        && data.storageBackend is string && data.storageBackend in ['firebase_storage', 'firestore_inline', 'server_disk', 'text_only']
+        && data.storagePath is string && data.storagePath.size() <= 512
+        && data.storageDownloadUrl is string && data.storageDownloadUrl.size() <= 2000
+        && data.mainTopic is string && data.mainTopic.size() <= 200
+        && data.shortSummary is string && data.shortSummary.size() <= 1000
+        && data.aiSummary is string && data.aiSummary.size() <= 5000
+        && isStringList(data.importantFacts, 25)
+        && isStringList(data.examInstructions, 25)
+        && isStringList(data.technicalConcepts, 25)
+        && isStringList(data.methodologiesIdentified, 25)
+        && isStringList(data.toolsIdentified, 30)
+        && isStringList(data.commandsIdentified, 40)
+        && isStringList(data.scriptsIdentified, 25)
+        && isStringList(data.importantParameters, 25)
+        && isStringList(data.prerequisites, 25)
+        && isStringList(data.procedures, 30)
+        && isStringList(data.practicalTips, 25)
+        && isStringList(data.warnings, 25)
+        && isStringList(data.importantDates, 20)
+        && isStringList(data.dependencies, 25)
+        && data.relatedProjectId is string && data.relatedProjectId.size() <= 128
+        && isStringList(data.relatedDocumentIds, 30)
+        && isMapList(data.links, 25)
+        && isMapList(data.conflicts, 20)
+        && isStringList(data.semanticKeywords, 80)
+        && data.versionCount is number && data.versionCount >= 1 && data.versionCount <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidKnowledgeChunk(data, parentRecordId) {
+      return data.keys().hasAll([
+          'ownerId', 'recordId', 'chunkIndex', 'pageNumber',
+          'sectionHeading', 'sourceFilename', 'text',
+          'tokens', 'semanticTerms', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'recordId', 'chunkIndex', 'pageNumber',
+          'sectionHeading', 'sourceFilename', 'text',
+          'tokens', 'semanticTerms', 'createdAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.recordId is string && data.recordId == parentRecordId && isValidId(data.recordId)
+        && data.chunkIndex is number && data.chunkIndex >= 0 && data.chunkIndex <= 5000
+        && data.pageNumber is number && data.pageNumber >= 1 && data.pageNumber <= 5000
+        && data.sectionHeading is string && data.sectionHeading.size() <= 240
+        && data.sourceFilename is string && data.sourceFilename.size() <= 255
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 16000
+        && isStringList(data.tokens, 150)
+        && isStringList(data.semanticTerms, 80)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidKnowledgeVersion(data, parentRecordId) {
+      return data.keys().hasAll([
+          'ownerId', 'recordId', 'versionNumber', 'title', 'category',
+          'originalText', 'aiSummary', 'verificationLabel', 'changeNote', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'recordId', 'versionNumber', 'title', 'category',
+          'originalText', 'aiSummary', 'verificationLabel', 'changeNote', 'createdAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.recordId is string && data.recordId == parentRecordId && isValidId(data.recordId)
+        && data.versionNumber is number && data.versionNumber >= 1 && data.versionNumber <= 1000
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 64
+        && data.originalText is string && data.originalText.size() <= 300000
+        && data.aiSummary is string && data.aiSummary.size() <= 5000
+        && data.verificationLabel is string && data.verificationLabel.size() >= 1 && data.verificationLabel.size() <= 64
+        && data.changeNote is string && data.changeNote.size() <= 300
+        && data.createdAt is timestamp;
+    }
+
+    function isValidFileBlob(data, parentRecordId) {
+      return data.keys().hasAll(['ownerId', 'recordId', 'partIndex', 'totalParts', 'base64Data', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'recordId', 'partIndex', 'totalParts', 'base64Data', 'createdAt'])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.recordId is string && data.recordId == parentRecordId && isValidId(data.recordId)
+        && data.partIndex is number && data.partIndex >= 0 && data.partIndex <= 50
+        && data.totalParts is number && data.totalParts >= 1 && data.totalParts <= 50
+        && data.base64Data is string && data.base64Data.size() >= 1 && data.base64Data.size() <= 750000
+        && data.createdAt is timestamp;
+    }
+
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+      allow list, write: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'selectedModel', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /researchProjects/{projectId} {
+      allow get: if isVerifiedUser() && isValidId(projectId) && existing().ownerId == request.auth.uid;
+      allow list: if isVerifiedUser() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(projectId)
+        && isValidResearchProject(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(projectId)
+        && existing().ownerId == request.auth.uid
+        && isValidResearchProject(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'domain', 'description', 'updatedAt']);
+      allow delete: if isVerifiedUser() && isValidId(projectId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /researchThreads/{threadId} {
+      allow get: if isVerifiedUser() && isValidId(threadId) && existing().ownerId == request.auth.uid;
+      allow list: if isVerifiedUser() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(threadId)
+        && isValidResearchThread(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/researchProjects/$(incoming().projectId))
+        && getAfter(/databases/$(database)/documents/researchProjects/$(incoming().projectId)).data.ownerId == request.auth.uid;
+      allow update: if isVerifiedUser()
+        && isValidId(threadId)
+        && existing().ownerId == request.auth.uid
+        && isValidResearchThread(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().projectId == existing().projectId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'updatedAt']);
+      allow delete: if isVerifiedUser() && isValidId(threadId) && existing().ownerId == request.auth.uid;
+
+      match /messages/{messageId} {
+        allow get: if isVerifiedUser() && isValidId(threadId) && isValidId(messageId) && existing().ownerId == request.auth.uid;
+        allow list: if isVerifiedUser() && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(threadId)
+          && isValidId(messageId)
+          && isValidResearchMessage(incoming(), threadId)
+          && incoming().createdAt == request.time
+          && existsAfter(/databases/$(database)/documents/researchThreads/$(threadId))
+          && getAfter(/databases/$(database)/documents/researchThreads/$(threadId)).data.ownerId == request.auth.uid;
+        allow update: if false;
+        allow delete: if isVerifiedUser() && isValidId(threadId) && isValidId(messageId) && existing().ownerId == request.auth.uid;
+      }
+    }
+
+    match /knowledgeRecords/{recordId} {
+      allow get: if isVerifiedUser() && isValidId(recordId) && existing().ownerId == request.auth.uid;
+      allow list: if isVerifiedUser() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(recordId)
+        && isValidKnowledgeRecord(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(recordId)
+        && existing().ownerId == request.auth.uid
+        && isValidKnowledgeRecord(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().versionCount >= existing().versionCount
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'description', 'category', 'verificationLabel', 'sourceInfo',
+            'tags', 'originalText', 'mainTopic', 'shortSummary', 'aiSummary',
+            'importantFacts', 'examInstructions', 'technicalConcepts',
+            'methodologiesIdentified', 'toolsIdentified', 'commandsIdentified',
+            'scriptsIdentified', 'importantParameters', 'prerequisites',
+            'procedures', 'practicalTips', 'warnings', 'importantDates',
+            'dependencies', 'relatedProjectId', 'relatedDocumentIds',
+            'links', 'conflicts', 'semanticKeywords', 'versionCount', 'updatedAt'
+          ])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['links', 'conflicts', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['storageBackend', 'storagePath', 'storageDownloadUrl', 'updatedAt'])
+        );
+      allow delete: if isVerifiedUser() && isValidId(recordId) && existing().ownerId == request.auth.uid;
+
+      match /chunks/{chunkId} {
+        allow get: if isVerifiedUser() && isValidId(recordId) && isValidId(chunkId) && existing().ownerId == request.auth.uid;
+        allow list: if isVerifiedUser() && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(recordId)
+          && isValidId(chunkId)
+          && isValidKnowledgeChunk(incoming(), recordId)
+          && incoming().createdAt == request.time
+          && existsAfter(/databases/$(database)/documents/knowledgeRecords/$(recordId))
+          && getAfter(/databases/$(database)/documents/knowledgeRecords/$(recordId)).data.ownerId == request.auth.uid;
+        allow update: if false;
+        allow delete: if isVerifiedUser() && isValidId(recordId) && isValidId(chunkId) && existing().ownerId == request.auth.uid;
+      }
+
+      match /versions/{versionId} {
+        allow get: if isVerifiedUser() && isValidId(recordId) && isValidId(versionId) && existing().ownerId == request.auth.uid;
+        allow list: if isVerifiedUser() && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(recordId)
+          && isValidId(versionId)
+          && isValidKnowledgeVersion(incoming(), recordId)
+          && incoming().createdAt == request.time
+          && existsAfter(/databases/$(database)/documents/knowledgeRecords/$(recordId))
+          && getAfter(/databases/$(database)/documents/knowledgeRecords/$(recordId)).data.ownerId == request.auth.uid;
+        allow update: if false;
+        allow delete: if isVerifiedUser() && isValidId(recordId) && isValidId(versionId) && existing().ownerId == request.auth.uid;
+      }
+
+      match /fileBlobs/{blobId} {
+        allow get: if isVerifiedUser() && isValidId(recordId) && isValidId(blobId) && existing().ownerId == request.auth.uid;
+        allow list: if isVerifiedUser() && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(recordId)
+          && isValidId(blobId)
+          && isValidFileBlob(incoming(), recordId)
+          && incoming().createdAt == request.time
+          && existsAfter(/databases/$(database)/documents/knowledgeRecords/$(recordId))
+          && getAfter(/databases/$(database)/documents/knowledgeRecords/$(recordId)).data.ownerId == request.auth.uid;
+        allow update: if false;
+        allow delete: if isVerifiedUser() && isValidId(recordId) && isValidId(blobId) && existing().ownerId == request.auth.uid;
+      }
+    }
+  }
+}

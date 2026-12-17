@@ -1,0 +1,261 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile and workspace preferences.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "displayName": { "type": "string", "maxLength": 160 },
+        "selectedModel": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "createdAt", "updatedAt"]
+    },
+    "ResearchProject": {
+      "title": "ResearchProject",
+      "description": "User-owned cybersecurity research project.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "domain": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "description": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "domain", "description", "createdAt", "updatedAt"]
+    },
+    "ResearchThread": {
+      "title": "ResearchThread",
+      "description": "Persistent research conversation thread linked to a project.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "projectId", "title", "createdAt", "updatedAt"]
+    },
+    "ResearchMessage": {
+      "title": "ResearchMessage",
+      "description": "Individual message inside a persistent research thread.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "threadId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["user", "assistant"] },
+        "content": { "type": "string", "minLength": 1, "maxLength": 60000 },
+        "model": { "type": "string", "maxLength": 160 },
+        "citations": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "threadId", "role", "content", "createdAt"]
+    },
+    "KnowledgeRecord": {
+      "title": "KnowledgeRecord",
+      "description": "Permanent knowledge record preserving original text or uploaded file metadata alongside structured AI analysis.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "description": { "type": "string", "maxLength": 600 },
+        "recordType": { "type": "string", "enum": ["pasted_text", "uploaded_file", "manual_note", "lab_record"] },
+        "category": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "provenance": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "verificationLabel": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "sourceInfo": { "type": "string", "maxLength": 400 },
+        "tags": { "type": "array" },
+        "originalText": { "type": "string", "maxLength": 300000 },
+        "originalFilename": { "type": "string", "maxLength": 255 },
+        "originalMimeType": { "type": "string", "maxLength": 128 },
+        "originalSizeBytes": { "type": "number" },
+        "pageCount": { "type": "number" },
+        "contentHash": { "type": "string", "maxLength": 128 },
+        "storageBackend": { "type": "string", "enum": ["firebase_storage", "firestore_inline", "server_disk", "text_only"] },
+        "storagePath": { "type": "string", "maxLength": 512 },
+        "storageDownloadUrl": { "type": "string", "maxLength": 2000 },
+        "mainTopic": { "type": "string", "maxLength": 200 },
+        "shortSummary": { "type": "string", "maxLength": 1000 },
+        "aiSummary": { "type": "string", "maxLength": 5000 },
+        "importantFacts": { "type": "array" },
+        "examInstructions": { "type": "array" },
+        "technicalConcepts": { "type": "array" },
+        "methodologiesIdentified": { "type": "array" },
+        "toolsIdentified": { "type": "array" },
+        "commandsIdentified": { "type": "array" },
+        "scriptsIdentified": { "type": "array" },
+        "importantParameters": { "type": "array" },
+        "prerequisites": { "type": "array" },
+        "procedures": { "type": "array" },
+        "practicalTips": { "type": "array" },
+        "warnings": { "type": "array" },
+        "importantDates": { "type": "array" },
+        "dependencies": { "type": "array" },
+        "relatedProjectId": { "type": "string", "maxLength": 128 },
+        "relatedDocumentIds": { "type": "array" },
+        "links": { "type": "array" },
+        "conflicts": { "type": "array" },
+        "semanticKeywords": { "type": "array" },
+        "versionCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "description",
+        "recordType",
+        "category",
+        "provenance",
+        "verificationLabel",
+        "sourceInfo",
+        "tags",
+        "originalText",
+        "originalFilename",
+        "originalMimeType",
+        "originalSizeBytes",
+        "pageCount",
+        "contentHash",
+        "storageBackend",
+        "storagePath",
+        "storageDownloadUrl",
+        "mainTopic",
+        "shortSummary",
+        "aiSummary",
+        "importantFacts",
+        "examInstructions",
+        "technicalConcepts",
+        "methodologiesIdentified",
+        "toolsIdentified",
+        "commandsIdentified",
+        "scriptsIdentified",
+        "importantParameters",
+        "prerequisites",
+        "procedures",
+        "practicalTips",
+        "warnings",
+        "importantDates",
+        "dependencies",
+        "relatedProjectId",
+        "relatedDocumentIds",
+        "links",
+        "conflicts",
+        "semanticKeywords",
+        "versionCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "KnowledgeChunk": {
+      "title": "KnowledgeChunk",
+      "description": "Page/section-preserving chunk with indexed tokens and semantic weights for full-text and vector search.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "recordId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "chunkIndex": { "type": "number" },
+        "pageNumber": { "type": "number" },
+        "sectionHeading": { "type": "string", "maxLength": 240 },
+        "sourceFilename": { "type": "string", "maxLength": 255 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 16000 },
+        "tokens": { "type": "array" },
+        "semanticTerms": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "recordId",
+        "chunkIndex",
+        "pageNumber",
+        "sectionHeading",
+        "sourceFilename",
+        "text",
+        "tokens",
+        "semanticTerms",
+        "createdAt"
+      ]
+    },
+    "KnowledgeVersion": {
+      "title": "KnowledgeVersion",
+      "description": "Immutable version snapshot preserved before any knowledge record modification.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "recordId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "versionNumber": { "type": "number" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "originalText": { "type": "string", "maxLength": 300000 },
+        "aiSummary": { "type": "string", "maxLength": 5000 },
+        "verificationLabel": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "changeNote": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "recordId",
+        "versionNumber",
+        "title",
+        "category",
+        "originalText",
+        "aiSummary",
+        "verificationLabel",
+        "changeNote",
+        "createdAt"
+      ]
+    },
+    "KnowledgeFileBlob": {
+      "title": "KnowledgeFileBlob",
+      "description": "Chunked original file binary slice persisted in Firestore when cloud object storage is not enabled.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "recordId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "partIndex": { "type": "number" },
+        "totalParts": { "type": "number" },
+        "base64Data": { "type": "string", "minLength": 1, "maxLength": 750000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "recordId", "partIndex", "totalParts", "base64Data", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated user profile and model settings."
+    },
+    "/researchProjects/{projectId}": {
+      "schema": { "$ref": "#/entities/ResearchProject" },
+      "description": "User-owned research projects persisted across sessions."
+    },
+    "/researchThreads/{threadId}": {
+      "schema": { "$ref": "#/entities/ResearchThread" },
+      "description": "User-owned conversation threads linked to projects."
+    },
+    "/researchThreads/{threadId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ResearchMessage" },
+      "description": "Messages belonging to a persistent research thread."
+    },
+    "/knowledgeRecords/{recordId}": {
+      "schema": { "$ref": "#/entities/KnowledgeRecord" },
+      "description": "Permanent user-owned knowledge records for pasted entries and uploaded documents."
+    },
+    "/knowledgeRecords/{recordId}/chunks/{chunkId}": {
+      "schema": { "$ref": "#/entities/KnowledgeChunk" },
+      "description": "Page/section-preserving search chunks and vector terms."
+    },
+    "/knowledgeRecords/{recordId}/versions/{versionId}": {
+      "schema": { "$ref": "#/entities/KnowledgeVersion" },
+      "description": "Immutable archived snapshots of prior knowledge record versions."
+    },
+    "/knowledgeRecords/{recordId}/fileBlobs/{blobId}": {
+      "schema": { "$ref": "#/entities/KnowledgeFileBlob" },
+      "description": "Chunked original file binary slices when object storage is unavailable."
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "Nemotron AI Workspace",
+  "description": "Cybersecurity-focused AI research platform powered by NVIDIA Nemotron with project management, RAG knowledge base roadmap, and human-approved script review.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
